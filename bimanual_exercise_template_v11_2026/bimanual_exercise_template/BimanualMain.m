@@ -25,7 +25,7 @@ bimanualSystem = BimanualSim(dt, leftArm, rightArm, endTime);
 objectPosition = [0.5; 0; 0.59];
 objectOrientation = RPYToRotationMatrix(0, 0, 0);
 
-% TODO: derive distinct left and right tool goals from the object pose and the desired grasp transforms.
+% Derive distinct left and right tool goals from the object pose and the desired grasp transforms.
 lobj = 0.12;
 leftToolGoalPosition  = objectPosition - [lobj/2; 0; 0];
 rightToolGoalPosition = objectPosition + [lobj/2; 0; 0];
@@ -53,7 +53,11 @@ goToObjectTasks = {leftManipulabilityTask, rightManipulabilityTask, leftToolTask
 
 actionManager = ActionManager(bimanualSystem);
 actionManager.addAction("go to object", goToObjectTasks);
+actionManager.addAction("stop", {leftManipulabilityTask, rightManipulabilityTask});
 actionManager.setCurrentAction("go to object");
+
+phase = 1; % 1 = reach/grasp, 2 = move object, 3 = stop
+rigidTask = [];
 
 %% Initialize communication and logging
 robotUDP = UDPInterface(realRobot);
@@ -70,8 +74,41 @@ for step = 1:bimanualSystem.maxSteps
         bimanualSystem.updateKinematics();
     end
 
+    % Phase transitions before solving the strict-priority hierarchy
+    % ---- FASE 1 -> FASE 2 ---- % <--
+    % passa al trasporto quando entrambi gli utensili sono arrivati ai punti di presa
+    if phase == 1 && step > 1 && ...
+            norm(leftArm.positionError) < 2e-3 && norm(rightArm.positionError) < 2e-3 && ...
+            norm(leftArm.orientationError) < 0.02 && norm(rightArm.orientationError) < 0.02
+        % Freeze relative grasp transforms at the current pose before updating tool goals
+        rigidTask = TaskRigidConstraint(leftArm, rightArm, "rigid constraint");
+
+        % Compute new tool goals so the grasped object reaches wTog: wTg = wTog * inv(tTo)
+        leftArm.wTg  = wTog / rigidTask.tTo_l;
+        rightArm.wTg = wTog / rigidTask.tTo_r;
+
+        moveObjectTasks = {rigidTask, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
+        actionManager.addAction("move object", moveObjectTasks);
+        actionManager.setCurrentAction("move object");
+        phase = 2;
+
+    % ---- FASE 2 -> FASE 3 ---- % <--
+    % passa allo stop quando l'oggetto è arrivato in wTog
+    elseif phase == 2 && ...
+            norm(leftArm.positionError) < 5e-3 && norm(rightArm.positionError) < 5e-3 && ...
+            norm(leftArm.orientationError) < 0.02 && norm(rightArm.orientationError) < 0.02
+        actionManager.setCurrentAction("stop");
+        phase = 3;
+    end
+
     % Update the active tasks and solve their strict-priority hierarchy.
-    q_dot = actionManager.computeICAT();
+    % <-- CAMBIATO: in fase 3 tutti i giunti a zero (come chiede l'esercizio);
+    % <-- il task di manipolabilità nello stack "stop" continuava a muovere il braccio destro
+    if phase == 3
+        q_dot = zeros(14,1);
+    else
+        q_dot = actionManager.computeICAT();
+    end
 
     % Integrate both arms and refresh their transforms and Jacobians.
     bimanualSystem.step(q_dot);
@@ -81,7 +118,7 @@ for step = 1:bimanualSystem.maxSteps
     logger.update(bimanualSystem.time, bimanualSystem.loopCounter);
 
     if mod(step, round(1/dt)) == 0
-        fprintf('t = %.2f s\n', bimanualSystem.time);
+        fprintf('t = %.2f s (phase %d)\n', bimanualSystem.time, phase);
     end
     SlowdownToRealtime(dt);
 end

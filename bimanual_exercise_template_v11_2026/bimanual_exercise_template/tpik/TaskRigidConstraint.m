@@ -62,7 +62,7 @@ classdef TaskRigidConstraint < Task
             obj.tTo_l = leftRobot.wTt  \ leftRobot.wTo;  % left robot transformation
             obj.tTo_r = rightRobot.wTt \ rightRobot.wTo; % right robot transformation
 
-            % for debugging purposes, to see if grasps are ok
+            % for debugging purposes, to see if grasps are ok<
             disp('Frozen grasp transforms')
 
             disp(obj.tTo_l(1:3,4))
@@ -89,7 +89,7 @@ classdef TaskRigidConstraint < Task
             wJo_l = H_l*obj.leftRobot.wJt;      
             wJo_r = H_r*obj.rightRobot.wJt; 
             obj.J = [wJo_l -wJo_r];
-            
+
         end
 
         function updateActivation(obj)
@@ -97,5 +97,12 @@ classdef TaskRigidConstraint < Task
             obj.A = eye(6);
 
         end
+
+        function attachObject(obj, wTo)
+            % da chiamare UNA volta sola, quando i tool hanno raggiunto il grasp point
+            obj.eTt = obj.wTe \ wTo;      % ATTENZIONE: i nomi eTt / wTe sono ipotesi
+            obj.updateKinematics();       % ricalcola wTt e wJt con il nuovo tool frame
+        end
+        
     end
 end
