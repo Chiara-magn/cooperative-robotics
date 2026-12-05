@@ -1,8 +1,6 @@
 classdef TaskRigidConstraint < Task
-    %TASKTOOL Six-dimensional Cartesian pose task for one Panda tool.
-    %
-    % The task is bound to one PandaArm when it is constructed. The arm identifier is retained only to embed the local [6x7] Jacobian in the correct half of the bimanual [6x14] Jacobian.
 
+    % inserire commenti di spiegazione della task
 
     properties
         %% this task has to handle both Panda arms to work
@@ -98,11 +96,12 @@ classdef TaskRigidConstraint < Task
 
         end
 
-        function attachObject(obj, wTo)
-            % da chiamare UNA volta sola, quando i tool hanno raggiunto il grasp point
-            obj.eTt = obj.wTe \ wTo;      % ATTENZIONE: i nomi eTt / wTe sono ipotesi
-            obj.updateKinematics();       % ricalcola wTt e wJt con il nuovo tool frame
-        end
+        % da eliminare perche mai usata
+        % function attachObject(obj, wTo)
+        %     % da chiamare UNA volta sola, quando i tool hanno raggiunto il grasp point
+        %     obj.eTt = obj.wTe \ wTo;      % ATTENZIONE: i nomi eTt / wTe sono ipotesi
+        %     obj.updateKinematics();       % ricalcola wTt e wJt con il nuovo tool frame
+        % end
         
     end
 end

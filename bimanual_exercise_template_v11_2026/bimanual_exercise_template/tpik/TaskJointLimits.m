@@ -12,19 +12,34 @@ classdef TaskJointLimits < Task
             obj.armID = string(armID);
             obj.taskName = string(taskName);
         end
+
         function updateReference(obj)
-            q = obj.robot.q(:);
+            q    = obj.robot.q(:);
             qmin = obj.robot.jlmin(:);
             qmax = obj.robot.jlmax(:);
+            tgtLow  = qmin + 2*obj.activationBand;   % primo punto con attivazione 0
+            tgtHigh = qmax - 2*obj.activationBand;
             obj.xdotbar = zeros(7,1);
-            for i = 1:7
-                if q(i) < qmin(i) + obj.activationBand
-                    obj.xdotbar(i) = obj.feedbackGain*((qmin(i) + obj.activationBand) - q(i));
-                elseif q(i) > qmax(i) - obj.activationBand
-                    obj.xdotbar(i) = obj.feedbackGain*((qmax(i) - obj.activationBand) - q(i));
-                end
-            end
+            low  = q < tgtLow;
+            high = q > tgtHigh;
+            obj.xdotbar(low)  = obj.feedbackGain*(tgtLow(low)  - q(low));
+            obj.xdotbar(high) = obj.feedbackGain*(tgtHigh(high) - q(high));
         end
+
+        % function updateReference(obj)
+        %     q = obj.robot.q(:);
+        %     qmin = obj.robot.jlmin(:);
+        %     qmax = obj.robot.jlmax(:);
+        %     obj.xdotbar = zeros(7,1);
+        %     for i = 1:7
+        %         if q(i) < qmin(i) + obj.activationBand
+        %             obj.xdotbar(i) = obj.feedbackGain*((qmin(i) + obj.activationBand) - q(i));
+        %         elseif q(i) > qmax(i) - obj.activationBand
+        %             obj.xdotbar(i) = obj.feedbackGain*((qmax(i) - obj.activationBand) - q(i));
+        %         end
+        %     end
+        % end
+
         function updateJacobian(obj)
             if obj.armID == "left"
                 obj.J = [eye(7) zeros(7,7)];

@@ -49,11 +49,15 @@ leftManipulabilityTask = TaskManipulability(leftArm, "left", "left manipulabilit
 rightManipulabilityTask = TaskManipulability(rightArm, "right", "right manipulability", minimumManipulability, manipulabilityActivationThreshold);
 leftToolTask = TaskTool(leftArm, "left", "left tool");
 rightToolTask = TaskTool(rightArm, "right", "right tool");
-goToObjectTasks = {leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
+jlL  = TaskJointLimits(leftArm,  "left",  "left joint limits");
+jlR  = TaskJointLimits(rightArm, "right", "right joint limits");
+altL = TaskMinAltitude(leftArm,  "left",  "left min altitude");
+altR = TaskMinAltitude(rightArm, "right", "right min altitude");
+goToObjectTasks = {jlL, jlR, altL, altR, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
 
 actionManager = ActionManager(bimanualSystem);
 actionManager.addAction("go to object", goToObjectTasks);
-actionManager.addAction("stop", {leftManipulabilityTask, rightManipulabilityTask});
+actionManager.addAction("stop", {altL, altR});
 actionManager.setCurrentAction("go to object");
 
 phase = 1; % 1 = reach/grasp, 2 = move object, 3 = stop
@@ -87,7 +91,7 @@ for step = 1:bimanualSystem.maxSteps
         leftArm.wTg  = wTog / rigidTask.tTo_l;
         rightArm.wTg = wTog / rigidTask.tTo_r;
 
-        moveObjectTasks = {rigidTask, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
+        moveObjectTasks = {rigidTask, jlL, jlR, altL, altR, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
         actionManager.addAction("move object", moveObjectTasks);
         actionManager.setCurrentAction("move object");
         phase = 2;
@@ -127,3 +131,17 @@ end
 logger.plotAll();
 delete(robotUDP);
 end
+
+
+% da verificare 
+% jlL  = TaskJointLimits(leftArm,  "left",  "left joint limits");
+% jlR  = TaskJointLimits(rightArm, "right", "right joint limits");
+% altL = TaskMinAltitude(leftArm,  "left",  "left min altitude");
+% altR = TaskMinAltitude(rightArm, "right", "right min altitude");
+% 
+% goToObjectTasks = {jlL, jlR, altL, altR, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
+% actionManager.addAction("go to object", goToObjectTasks);
+% actionManager.addAction("stop", {altL, altR});          % fase 3: solo altitudine
+% 
+% % in fase 2:
+% moveObjectTasks = {rigidTask, jlL, jlR, altL, altR, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
