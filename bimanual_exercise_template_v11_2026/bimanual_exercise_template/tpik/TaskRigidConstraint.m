@@ -95,13 +95,5 @@ classdef TaskRigidConstraint < Task
             obj.A = eye(6);
 
         end
-
-        % da eliminare perche mai usata
-        % function attachObject(obj, wTo)
-        %     % da chiamare UNA volta sola, quando i tool hanno raggiunto il grasp point
-        %     obj.eTt = obj.wTe \ wTo;      % ATTENZIONE: i nomi eTt / wTe sono ipotesi
-        %     obj.updateKinematics();       % ricalcola wTt e wJt con il nuovo tool frame
-        % end
-        
     end
 end

@@ -106,13 +106,7 @@ for step = 1:bimanualSystem.maxSteps
     end
 
     % Update the active tasks and solve their strict-priority hierarchy.
-    % <-- CAMBIATO: in fase 3 tutti i giunti a zero (come chiede l'esercizio);
-    % <-- il task di manipolabilità nello stack "stop" continuava a muovere il braccio destro
-    if phase == 3
-        q_dot = zeros(14,1);
-    else
-        q_dot = actionManager.computeICAT();
-    end
+    q_dot = actionManager.computeICAT();
 
     % Integrate both arms and refresh their transforms and Jacobians.
     bimanualSystem.step(q_dot);

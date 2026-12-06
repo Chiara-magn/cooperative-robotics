@@ -17,28 +17,16 @@ classdef TaskJointLimits < Task
             q    = obj.robot.q(:);
             qmin = obj.robot.jlmin(:);
             qmax = obj.robot.jlmax(:);
-            tgtLow  = qmin + 2*obj.activationBand;   % primo punto con attivazione 0
-            tgtHigh = qmax - 2*obj.activationBand;
+            d    = obj.activationBand;
             obj.xdotbar = zeros(7,1);
-            low  = q < tgtLow;
-            high = q > tgtHigh;
-            obj.xdotbar(low)  = obj.feedbackGain*(tgtLow(low)  - q(low));
-            obj.xdotbar(high) = obj.feedbackGain*(tgtHigh(high) - q(high));
+            for i = 1:7
+                if q(i) < qmin(i) + d
+                    obj.xdotbar(i) = obj.feedbackGain*(qmin(i) + d - q(i));
+                elseif q(i) > qmax(i) - d
+                    obj.xdotbar(i) = obj.feedbackGain*(qmax(i) - d - q(i));
+                end
+            end
         end
-
-        % function updateReference(obj)
-        %     q = obj.robot.q(:);
-        %     qmin = obj.robot.jlmin(:);
-        %     qmax = obj.robot.jlmax(:);
-        %     obj.xdotbar = zeros(7,1);
-        %     for i = 1:7
-        %         if q(i) < qmin(i) + obj.activationBand
-        %             obj.xdotbar(i) = obj.feedbackGain*((qmin(i) + obj.activationBand) - q(i));
-        %         elseif q(i) > qmax(i) - obj.activationBand
-        %             obj.xdotbar(i) = obj.feedbackGain*((qmax(i) - obj.activationBand) - q(i));
-        %         end
-        %     end
-        % end
 
         function updateJacobian(obj)
             if obj.armID == "left"
@@ -47,23 +35,26 @@ classdef TaskJointLimits < Task
                 obj.J = [zeros(7,7) eye(7)];
             end
         end
+
         function updateActivation(obj)
-            q = obj.robot.q(:);
+            q    = obj.robot.q(:);
             qmin = obj.robot.jlmin(:);
             qmax = obj.robot.jlmax(:);
+            d    = obj.activationBand;
             a = zeros(7,1);
             for i = 1:7
-                if q(i) <= qmin(i) + obj.activationBand
+                if q(i) <= qmin(i)                      % oltre il limite inferiore
                     a(i) = 1;
-                elseif q(i) < qmin(i) + 2*obj.activationBand
-                    a(i) = (qmin(i) + 2*obj.activationBand - q(i))/obj.activationBand;
-                elseif q(i) >= qmax(i) - obj.activationBand
+                elseif q(i) < qmin(i) + d               % rampa vicino al limite inferiore
+                    a(i) = (qmin(i) + d - q(i))/d;
+                elseif q(i) >= qmax(i)                  % oltre il limite superiore
                     a(i) = 1;
-                elseif q(i) > qmax(i) - 2*obj.activationBand
-                    a(i) = (q(i) - (qmax(i) - 2*obj.activationBand))/obj.activationBand;
-                end
+                elseif q(i) > qmax(i) - d               % rampa vicino al limite superiore
+                    a(i) = (q(i) - (qmax(i) - d))/d;
+                end                                      % altrimenti a(i) = 0
             end
             obj.A = diag(a);
         end
+
     end
 end
