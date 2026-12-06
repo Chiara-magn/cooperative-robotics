@@ -126,16 +126,3 @@ logger.plotAll();
 delete(robotUDP);
 end
 
-
-% da verificare 
-% jlL  = TaskJointLimits(leftArm,  "left",  "left joint limits");
-% jlR  = TaskJointLimits(rightArm, "right", "right joint limits");
-% altL = TaskMinAltitude(leftArm,  "left",  "left min altitude");
-% altR = TaskMinAltitude(rightArm, "right", "right min altitude");
-% 
-% goToObjectTasks = {jlL, jlR, altL, altR, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};
-% actionManager.addAction("go to object", goToObjectTasks);
-% actionManager.addAction("stop", {altL, altR});          % fase 3: solo altitudine
-% 
-% % in fase 2:
-% moveObjectTasks = {rigidTask, jlL, jlR, altL, altR, leftManipulabilityTask, rightManipulabilityTask, leftToolTask, rightToolTask};

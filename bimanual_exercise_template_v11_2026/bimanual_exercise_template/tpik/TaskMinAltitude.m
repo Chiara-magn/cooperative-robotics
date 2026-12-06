@@ -18,15 +18,6 @@ classdef TaskMinAltitude < Task
             z = obj.robot.wTt(3,4);
             obj.xdotbar = obj.feedbackGain*((obj.minAltitude + obj.activationBand) - z);
         end
-
-        % function updateReference(obj)
-        %     z = obj.robot.wTt(3,4);
-        %     if z < obj.minAltitude
-        %         obj.xdotbar = obj.feedbackGain*(obj.minAltitude - z);
-        %     else
-        %         obj.xdotbar = 0;
-        %     end
-        % end
         
         function updateJacobian(obj)
             Jz = obj.robot.wJt(6,:);          % velocità lineare lungo z
