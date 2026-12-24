@@ -101,16 +101,16 @@ classdef ActionManager < handle
             tasks = obj.unifyingTasks;
         
             % Membership of each unifying task in the current and previous action.
-            inCur = obj.isInAction(tasks, obj.currentActionName);
-            if obj.previousActionName == ""
-                inPrev = inCur;     % First action: no transition.
+            currentAction = obj.isInAction(tasks, obj.currentActionName);
+            if obj.previousActionName == ""         % if we are on the first action 
+                previousAction = currentAction;     % First action: no transition.
             else
-                inPrev = obj.isInAction(tasks, obj.previousActionName);
+                previousAction = obj.isInAction(tasks, obj.previousActionName); % takes previous action
             end
         
             % Transition progress: 0 at the action switch, 1 after transitionDuration, with a smooth profile.
-            s = min(max((t - obj.tActionStart) / obj.transitionDuration, 0), 1);
-            s = 0.5 * (1 - cos(pi * s));
+            s = min(max((t - obj.tActionStart) / obj.transitionDuration, 0), 1);  % to guarantee 0 =< s =< 1
+            s = 0.5 * (1 - cos(pi * s)); % sigmoidal function for transition (between 0 e 1)
         
             % Refresh all configuration-dependent task quantities and apply the transition weight to the activation.
             for i = 1:length(tasks)
@@ -118,16 +118,16 @@ classdef ActionManager < handle
                 tasks{i}.updateJacobian(robot);
                 tasks{i}.updateActivation(robot);
         
-                if inCur(i) && inPrev(i)
+                if currentAction(i) && previousAction(i)
                     w = 1;          % In both actions: always active.
-                elseif inCur(i)
-                    w = s;          % Entering: 0 -> 1.
-                elseif inPrev(i)
-                    w = 1 - s;      % Leaving: 1 -> 0.
+                elseif currentAction(i)
+                    w = s;          % Entering: 0 -> 1. smooth transition in
+                elseif previousAction(i)
+                    w = 1 - s;      % Leaving: 1 -> 0.  smooth transition out
                 else
                     w = 0;          % Not used by either action.
                 end
-                tasks{i}.A = tasks{i}.A * w;
+                tasks{i}.A = tasks{i}.A * w;   % applying weight to activation of the task
             end
         
             % Start with zero commanded velocity, the full system motion space and the original velocity bounds. Each priority consumes part of the available velocity range.
@@ -181,22 +181,22 @@ classdef ActionManager < handle
         end
 
         % creates an unified list of all the tasks
-        function setUnifyingTaskList(obj, taskList)
-            if ~iscell(taskList) || isempty(taskList) || ~all(cellfun(@(t) isa(t,'Task'), taskList))
-                error('ActionManager:InvalidTaskList', 'Unifying list must be a non-empty cell array of Task objects.');
+        function setUnifyingTaskList(obj, taskList)  
+            if ~iscell(taskList) || isempty(taskList) || ~all(cellfun(@(t) isa(t,'Task'), taskList))  % Check that the input is a non-empty cell array of Task objects
+                error('ActionManager:InvalidTaskList', 'Unifying list must be a non-empty cell array of Task objects.');   % Raise an error if the task list is invalid
             end
-            obj.unifyingTasks = taskList;
+            obj.unifyingTasks = taskList; % Store the validated task list
         end
 
-        %VALIDATEUNIFYINGLIST Error if any task of a registered action is missing from the unifying list.
-        function validateUnifyingList(obj)
-            names = keys(obj.actions);
-            for a = 1:numel(names)
-                stack = obj.actions{names(a)};
-                for k = 1:numel(stack)
-                    if ~any(cellfun(@(u) u == stack{k}, obj.unifyingTasks))
+        % check that all registered tasks are in the unifying list.
+        function validateUnifyingList(obj)       
+            names = keys(obj.actions);   % Retrieve all registered action names
+             for a = 1:numel(names)    % Iterate over all registered actions
+                 stack = obj.actions{names(a)};    % Retrieve the task stack associated with the current action
+                 for k = 1:numel(stack)    % Iterate over all tasks in the current action                    
+                    if ~any(cellfun(@(u) u == stack{k}, obj.unifyingTasks)) % Check whether the current task is in the unifying list
                         error('ActionManager:MissingTask', ...
-                            'Task %d of action "%s" is not in the unifying list.', k, names(a));
+                            'Task %d of action "%s" is not in the unifying list.', k, names(a));  % Raise an error if the task is missing
                     end
                 end
             end
@@ -204,12 +204,11 @@ classdef ActionManager < handle
     
         
         function tf = isInAction(obj, tasks, name)
-            %ISINACTION Flag which tasks of a list belong to the named action.
-            tf = false(1, numel(tasks));
-            if name == "", return, end
-            stack = obj.actions{name};
-            for i = 1:numel(tasks)
-                tf(i) = any(cellfun(@(u) u == tasks{i}, stack));
+            tf = false(1, numel(tasks));   % Initialize the logical output vector   
+            if name == "", return, end     % Return if no action name is provided     
+            stack = obj.actions{name};    % Retrieve the task stack associated with the given action    
+            for i = 1:numel(tasks)       % Check whether each task belongs to the specified action 
+                tf(i) = any(cellfun(@(u) u == tasks{i}, stack));      % Set true if the current task is found in the action stack
             end
         end
 

@@ -17,8 +17,8 @@ clc; clear; close all;
 
 %% Configure and initialize the simulation
 % dt is both the integration step and the nominal controller sample time.
-dt       = 0.005;
-endTime  = 80;
+dt       = 0.05;
+endTime  = 40;
 
 % UvmsModel owns state and kinematics; UvmsSim updates that shared handle.
 robotModel = UvmsModel();
@@ -36,8 +36,9 @@ task_zero_altitude_control = Task_landing_altitude();
 task_tool = TaskTool();
 task_nodule = Task_align_approach();
 task_stop = Task_vehicle_stop();
+task_yaw = Task_vehicle_yaw();
 
-safe_navigation = {task_altitude, task_orientation, task_position};
+safe_navigation = {task_altitude, task_orientation, task_position, task_yaw};
 align = {task_altitude, task_orientation, task_nodule};
 landing = {task_orientation, task_nodule, task_zero_altitude_control};
 move_tool_tasks = {task_stop, task_tool};
@@ -53,7 +54,9 @@ actionManager.addAction("move_tool", move_tool_tasks);
 % Unifying list, written by hand. It must contain every task of every action.
 % Priority order: safety first, then attitude, then position.
 unifying = {task_stop, task_altitude, task_orientation, task_nodule, ...
-            task_zero_altitude_control, task_position, task_tool};
+            task_zero_altitude_control, task_position, task_yaw, task_tool};
+
+
 actionManager.setUnifyingTaskList(unifying);
 
 actionManager.setCurrentAction("safe_navigation", 0);
@@ -77,6 +80,11 @@ robotModel.eta = [12 36 -33 0 0 0]';
 
 % Store the goals as homogeneous transforms in the shared model.
 robotModel.setGoal(w_arm_goal_position, w_arm_goal_orientation, w_vehicle_goal_position, w_vehicle_goal_orientation);
+
+
+% ADDED !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+% robotModel.updateTransformations();
+
 
 % Preallocate one column for the initial state plus all integration steps.
 logger = SimulationLogger(ceil(endTime/dt)+1, robotModel, task_set);
@@ -153,7 +161,12 @@ for step = 1:sim.maxSteps
     unity.send(robotModel);
 
     % Store state, task references and activations at the current sample.
-    logger.update(sim.time, sim.loopCounter);
+    % logger.update(sim.time, sim.loopCounter); (obj, t, loop, phase, alignTask)
+    logger.update( ...
+    sim.time, ...
+    sim.loopCounter, ...
+    phase, ...
+    task_nodule);
 
     % misalignment calculation for test and verification
     R = robotModel.wTv(1:3,1:3);
